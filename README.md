@@ -23,15 +23,16 @@ shiny::runApp('.') # run the Shiny app
 
 If `renv::restore()` fails due to system libraries (common for spatial packages like `sf`, `raster`, `terra`), install the required system dependencies (GDAL/PROJ) or remove those packages and reinstall.
 
-## Static export for Vercel
-- A minimal static exporter script was added: `vercel/export_dashboard.R`. Run it in R to produce `vercel/index.html` (static snapshot using sample data):
+## Vercel static deployment
+The `vercel/` folder contains the static files used for deploying a snapshot of the dashboard to Vercel. Vercel cannot host R Shiny apps — this folder is a static HTML/CSS/JS snapshot for visualization only.
 
-```r
-source("vercel/export_dashboard.R")
-# outputs vercel/index.html
-```
+Files prepared for Vercel:
+- `vercel/index.html` — main static page
+- `vercel/styles.css` — site styles
+- `vercel/logo.png` — copy your logo here for branding (not included)
+- `vercel/vercel.json` — small config with routes and headers
 
-Note: Vercel cannot host R Shiny apps. Use the static export for a non-interactive snapshot, or deploy the live Shiny app to a Shiny host (shinyapps.io, Posit Connect, or a VM with Shiny Server).
+To deploy, follow the steps in `vercel/README.md`.
 
 ## Files added or modified (summary of changes)
 
@@ -46,11 +47,7 @@ Note: Vercel cannot host R Shiny apps. Use the static export for a non-interacti
 		- Age Analysis tab: two-column rows for paired charts and full-width comparison chart.
 	- Hardened Geographic Map update logic to guard against empty/NA metrics, invalid palette domains, and wrapped `leafletProxy` calls in `tryCatch()` to avoid crashing the app.
 
-- Added: `vercel/export_dashboard.R`
-	- Generates a simple self-contained `vercel/index.html` with sample Plotly charts and a Leaflet map for static hosting.
-
-- Added: `publish/Operation_Smile_Rwanda_presentation.Rmd`
-	- A Shiny-runtime R Markdown template with a larger header, logo placeholder (`www/logo.png`), embedded CSS, and footer text: "© 2026 Operation Smile Rwanda. All Rights Reserved." — useful for publishing or presenting a consolidated view.
+- Added: `vercel/index.html`, `vercel/styles.css`, `vercel/vercel.json` — static snapshot prepared for Vercel hosting.
 
 ## Where to place the logo
 - For the R Markdown template: place the logo at `publish/www/logo.png` (or update the path in the Rmd).
