@@ -1340,12 +1340,21 @@ server <- function(input, output, session) {
   observe({
     req(map_data())
     data <- map_data()
+    # If no rows, skip updating map
+    if (nrow(data) == 0) return()
+
     metric <- input$map_metric
 
-    # Get values for selected metric
-    values <- data[[metric]]
+    # ensure metric exists
+    if (!(metric %in% names(data))) metric <- "total"
 
-    # Create color palette
+    # Get values for selected metric safely
+    values <- data[[metric]]
+    if (is.null(values) || length(values) == 0 || all(is.na(values))) {
+      values <- rep(0, nrow(data))
+    }
+
+    # Create color palette with safe domain
     if (metric == "clearance_rate") {
       pal <- colorNumeric(
         palette = c("#E74C3C", "#F39C12", "#F1C40F", "#2ECC71", "#27AE60"),
@@ -1354,7 +1363,8 @@ server <- function(input, output, session) {
       metric_label <- "Clearance Rate"
       metric_suffix <- "%"
     } else {
-      max_val <- max(values, na.rm = TRUE)
+      max_val <- suppressWarnings(max(values, na.rm = TRUE))
+      if (!is.finite(max_val) || max_val <= 0) max_val <- 1
       pal <- colorNumeric(
         palette = c("#FEF5E7", "#F8C471", "#E67E22", "#CA6F1E", "#9B4C6F"),
         domain = c(0, max_val)
@@ -1363,67 +1373,64 @@ server <- function(input, output, session) {
                              "total" = "Total Patients",
                              "operated" = "Operated",
                              "waiting" = "Waiting",
-                             "postponed" = "Postponed")
+                             "postponed" = "Postponed",
+                             "Metric")
       metric_suffix <- ""
     }
 
-    # Create labels
+    # Create labels (guard against missing columns)
+    safe_col <- function(df, col) if (col %in% names(df)) df[[col]] else rep(NA, nrow(df))
+
     if (input$map_level == "province") {
       labels <- sprintf(
-        "<strong>%s Province</strong><br/>
-        Total Patients: %s<br/>
-        Operated: %s<br/>
-        Waiting: %s<br/>
-        Postponed: %s<br/>
-        Clearance Rate: %s%%",
-        data$PROVINCE, data$total, data$operated,
-        data$waiting, data$postponed, data$clearance_rate
+        "<strong>%s Province</strong><br/>\n        Total Patients: %s<br/>\n        Operated: %s<br/>\n        Waiting: %s<br/>\n        Postponed: %s<br/>\n        Clearance Rate: %s%%",
+        safe_col(data, "PROVINCE"), safe_col(data, "total"), safe_col(data, "operated"),
+        safe_col(data, "waiting"), safe_col(data, "postponed"), safe_col(data, "clearance_rate")
       ) %>% lapply(htmltools::HTML)
     } else {
       labels <- sprintf(
-        "<strong>%s District</strong><br/>
-        <em>(%s Province)</em><br/>
-        Total Patients: %s<br/>
-        Operated: %s<br/>
-        Waiting: %s<br/>
-        Postponed: %s<br/>
-        Clearance Rate: %s%%",
-        data$DISTRICT, data$PROVINCE, data$total,
-        data$operated, data$waiting, data$postponed, data$clearance_rate
+        "<strong>%s District</strong><br/>\n        <em>(%s Province)</em><br/>\n        Total Patients: %s<br/>\n        Operated: %s<br/>\n        Waiting: %s<br/>\n        Postponed: %s<br/>\n        Clearance Rate: %s%%",
+        safe_col(data, "DISTRICT"), safe_col(data, "PROVINCE"), safe_col(data, "total"),
+        safe_col(data, "operated"), safe_col(data, "waiting"), safe_col(data, "postponed"), safe_col(data, "clearance_rate")
       ) %>% lapply(htmltools::HTML)
     }
 
-    # Determine circle radius based on metric
-    radius_values <- sqrt(values) * 8
+    # Determine circle radius based on metric (avoid zero/NA)
+    radius_values <- sqrt(pmax(values, 1)) * 8
 
-    # Update map
-    leafletProxy("rwanda_map", data = data) %>%
-      clearShapes() %>%
-      clearControls() %>%
-      addCircleMarkers(
-        lng = ~lng,
-        lat = ~lat,
-        radius = radius_values,
-        color = "#FFFFFF",
-        fillColor = ~pal(values),
-        weight = 2,
-        opacity = 1,
-        fillOpacity = 0.7,
-        label = labels,
-        labelOptions = labelOptions(
-          style = list("font-weight" = "normal", padding = "3px 8px"),
-          textsize = "13px",
-          direction = "auto"
+    # Update map safely
+    tryCatch({
+      leafletProxy("rwanda_map", data = data) %>%
+        clearShapes() %>%
+        clearControls() %>%
+        addCircleMarkers(
+          lng = ~lng,
+          lat = ~lat,
+          radius = radius_values,
+          color = "#FFFFFF",
+          fillColor = ~pal(values),
+          weight = 2,
+          opacity = 1,
+          fillOpacity = 0.7,
+          label = labels,
+          labelOptions = labelOptions(
+            style = list("font-weight" = "normal", padding = "3px 8px"),
+            textsize = "13px",
+            direction = "auto"
+          )
+        ) %>%
+        addLegend(
+          position = "bottomright",
+          pal = pal,
+          values = values,
+          title = metric_label,
+          opacity = 0.7,
+          labFormat = labelFormat(suffix = metric_suffix)
         )
-      ) %>%
-      addLegend(
-        position = "bottomright",
-        pal = pal,
-        values = values,
-        title = metric_label,
-        opacity = 0.7,
-        labFormat = labelFormat(suffix = metric_suffix)
-      )
+    }, error = function(e) {
+      # If map update fails, log a notification but avoid breaking app
+      showNotification(paste("Map update error:", e$message), type = "warning", duration = 5)
+    })
   })
 
   # Refresh map button
