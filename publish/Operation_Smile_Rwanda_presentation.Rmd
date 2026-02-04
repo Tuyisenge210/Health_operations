@@ -1,0 +1,104 @@
+---
+title: "Operation Smile Rwanda Dashboard"
+output:
+  html_document:
+    css: styles.css
+runtime: shiny
+---
+
+```{r setup, include=FALSE}
+library(shiny)
+library(plotly)
+library(leaflet)
+library(dplyr)
+knitr::opts_chunk$set(echo = FALSE)
+
+# Sample data generator
+generate_sample_data <- function(n = 150) {
+  set.seed(123)
+  provinces <- c("Kigali", "Northern", "Southern", "Eastern", "Western")
+  hospitals <- c("BUSHENGE", "KIBUYE", "RWINKWAVU", "BUTARO", "KIREHE")
+  conditions <- c("Contracture", "Cleft", "Mass Excision", "Keloids", "Other")
+  procedures <- c("Cleft Lip Repair", "Contracture Release", "Mass Excision",
+                  "Keloid Excision", "Scar Revision")
+
+  data <- data.frame(
+    ProgramHospital = sample(hospitals, n, replace = TRUE),
+    REDCAP = paste0("RDC", sprintf("%05d", 1:n)),
+    GENDER = sample(c("F","M"), n, replace = TRUE),
+    DATE_OF_BIRTH = sample(seq(as.Date("1960-01-01"), Sys.Date(), by = "day"), n, replace = TRUE),
+    PROVINCE = sample(provinces, n, replace = TRUE),
+    CONDITIONS = sample(conditions, n, replace = TRUE),
+    PROCEDURE = sample(procedures, n, replace = TRUE),
+    TRAVEL_HOURS = round(runif(n, 0.5, 12), 1),
+    stringsAsFactors = FALSE
+  )
+  data$OPERATED <- ifelse(data$TRAVEL_HOURS < 6, "Yes", "No")
+  data$AGE_YEARS <- as.numeric(difftime(Sys.Date(), data$DATE_OF_BIRTH, units = "weeks"))/52.25
+  data
+}
+
+sample_data <- generate_sample_data()
+```
+
+<!-- Header with logo and big title -->
+<div class="app-header">
+  <img src="www/logo.png" class="app-logo" alt="Operation Smile logo"/>
+  <div class="app-title">
+    <h1>Operation Smile Rwanda</h1>
+    <p class="subtitle">Health operations metrics dashboard</p>
+  </div>
+</div>
+
+<style>
+/* Embedded fallback styles (styles.css is preferred) */
+.app-header{display:flex;align-items:center;gap:16px;padding:18px 24px;background:#fff;border-bottom:1px solid #eee}
+.app-logo{height:90px}
+.app-title h1{margin:0;font-size:36px;color:#2c3e50;font-weight:700}
+.app-title .subtitle{margin:2px 0 0;color:#7f8c8d}
+.container-main{padding:18px 24px}
+.footer{position:fixed;left:0;right:0;bottom:0;background:#f8f9fa;border-top:1px solid #e9ecef;padding:10px 16px;text-align:center;color:#6c757d}
+.card{background:#fff;padding:16px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.06);}
+.row-flex{display:flex;gap:20px;flex-wrap:wrap}
+.col{flex:1;min-width:320px}
+</style>
+
+<div class="container-main">
+
+## Quick Overview
+
+<div class="row-flex">
+  <div class="col card">
+    <h3>Gender Distribution</h3>
+    <div style="height:300px">`r plotly::ggplotly(plot_ly(sample_data %>% group_by(GENDER) %>% summarise(n=n()), labels=~GENDER, values=~n, type='pie'))`</div>
+  </div>
+
+  <div class="col card">
+    <h3>Top Conditions</h3>
+    <div style="height:300px">`r plotly::ggplotly(plot_ly(sample_data %>% group_by(CONDITIONS) %>% summarise(n=n()), x=~CONDITIONS, y=~n, type='bar'))`</div>
+  </div>
+
+  <div class="col card">
+    <h3>Median Travel Hours</h3>
+    <div style="font-size:28px;padding-top:40px;text-align:center">`r median(sample_data$TRAVEL_HOURS)` hours</div>
+  </div>
+</div>
+
+
+## Geographic
+
+<div class="card" style="margin-top:20px;margin-bottom:20px;">
+  <h3>Rwanda Map</h3>
+  `r leaflet::leaflet(sample_data %>% group_by(PROVINCE) %>% summarise(total = n()) %>% left_join(data.frame(PROVINCE=c('Kigali','Northern','Southern','Eastern','Western'), lat=c(-1.95,-1.5,-2.6,-1.95,-2.35), lng=c(30.06,29.92,29.75,30.5,29.25)), by='PROVINCE')) %>%
+    leaflet::addTiles() %>%
+    {for(i in 1:nrow(.x<-.;FALSE)) NULL}
+`
+
+</div>
+
+</div>
+
+<div class="footer">© 2026 Operation Smile Rwanda. All Rights Reserved.</div>
+
+
+
