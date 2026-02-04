@@ -71,6 +71,17 @@ To deploy, follow the steps in `vercel/README.md`.
 ## Next recommended actions
 1. Run `renv::restore()` and if it fails, paste the console error here so I can diagnose (common issues: missing system libs for `sf`/`raster`).
 2. Place your official logo at `publish/www/logo.png` or `www/logo.png` as noted above.
+
+Cleanup before publishing to Vercel
+---------------------------------
+To prepare a minimal repo for Vercel (static site only), run the cleanup script which removes large or developer-only files:
+
+PowerShell (from project root):
+```
+./scripts/clean_repo.ps1
+```
+
+The script will prompt for confirmation and then remove `renv/`, `publish/`, local R artifacts, sample data files, and other non-required items.
 3. If you want a live public dashboard (not static), consider deploying to `shinyapps.io` or Posit Connect; I can prepare deployment steps.
 
 If you'd like, I can update the `app.R` header to include the logo within the Shiny UI (replace `dashboardHeader()` with a custom header) and provide the exact snippet.
