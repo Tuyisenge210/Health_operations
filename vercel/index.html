@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Operation Smile Rwanda — Dashboard (Static)</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.plot.ly/plotly-2.29.1.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <img src="logo.png" alt="Operation Smile Rwanda" class="logo"/>
+      <div class="title">
+        <h1>Operation Smile Rwanda</h1>
+        <p class="subtitle">Health operations metrics dashboard (static snapshot)</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="row">
+      <div class="col card" id="gender-card">
+        <h3>Gender Distribution</h3>
+        <div id="genderChart" class="chart"></div>
+      </div>
+      <div class="col card" id="conditions-card">
+        <h3>Top Conditions</h3>
+        <div id="conditionsChart" class="chart"></div>
+      </div>
+      <div class="col card" id="travel-card">
+        <h3>Travel Duration (hours)</h3>
+        <div id="travelChart" class="chart"></div>
+      </div>
+    </section>
+
+    <section class="card" id="map-card">
+      <h3>Geographic - Rwanda</h3>
+      <div id="map" style="height:520px;"></div>
+    </section>
+
+    <section class="card insights" id="insights">
+      <h3>Insights</h3>
+      <pre id="insightsText">Loading insights...</pre>
+    </section>
+  </main>
+
+  <footer class="footer">© 2026 Operation Smile Rwanda. All Rights Reserved.</footer>
+
+  <script>
+    // Sample data (static snapshot)
+    const sample = (function(){
+      const hospitals = ['BUSHENGE','KIBUYE','RWINKWAVU','BUTARO','KIREHE'];
+      const provinces = ['Kigali','Northern','Southern','Eastern','Western'];
+      const conditions = ['Contracture','Cleft','Mass Excision','Keloids','Other'];
+      const rand = (min,max) => Math.random()*(max-min)+min;
+      const rows = [];
+      for(let i=0;i<150;i++){
+        const province = provinces[Math.floor(Math.random()*provinces.length)];
+        rows.push({
+          hospital: hospitals[Math.floor(Math.random()*hospitals.length)],
+          gender: Math.random()<0.42? 'F':'M',
+          condition: conditions[Math.floor(Math.random()*conditions.length)],
+          travel: Math.round(rand(0.5,12)*10)/10,
+          province: province
+        });
+      }
+      return rows;
+    })();
+
+    // Prepare chart data
+    (function renderCharts(){
+      const genders = sample.reduce((acc,r)=>{ acc[r.gender]=(acc[r.gender]||0)+1; return acc; },{});
+      const genderData = [{labels:Object.keys(genders), values:Object.values(genders), type:'pie', hole:0.4}];
+      Plotly.newPlot('genderChart', genderData, {margin:{t:10,b:20}},{responsive:true});
+
+      const conds = sample.reduce((acc,r)=>{ acc[r.condition]=(acc[r.condition]||0)+1; return acc; },{});
+      const condX = Object.keys(conds);
+      const condY = condX.map(k=>conds[k]);
+      Plotly.newPlot('conditionsChart', [{x:condX,y:condY,type:'bar',marker:{color:'#9B4C6F'}}], {margin:{t:10}} ,{responsive:true});
+
+      const travelBins = {};
+      sample.forEach(r=>{
+        const b = Math.floor(r.travel);
+        travelBins[b]=(travelBins[b]||0)+1;
+      });
+      const tbX = Object.keys(travelBins).map(k=>k+'-'+(parseInt(k)+1));
+      const tbY = Object.keys(travelBins).map(k=>travelBins[k]);
+      Plotly.newPlot('travelChart', [{x:tbX,y:tbY,type:'bar',marker:{color:'#4A90E2'}}], {margin:{t:10}} ,{responsive:true});
+    })();
+
+    // Map
+    (function renderMap(){
+      const provCoords = {
+        'Kigali': [-1.9536,30.0606],
+        'Northern': [-1.5,29.9167],
+        'Southern': [-2.5969,29.75],
+        'Eastern': [-1.95,30.5],
+        'Western': [-2.35,29.25]
+      };
+      const agg = {};
+      sample.forEach(r=>{ agg[r.province]=(agg[r.province]||0)+1; });
+
+      const map = L.map('map').setView([-1.94,29.87],8);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+
+      Object.keys(agg).forEach(p=>{
+        const c = provCoords[p];
+        const count = agg[p];
+        L.circleMarker([c[0],c[1]], {radius: Math.sqrt(count)*6, color:'#E67E22', fillColor:'#E67E22', fillOpacity:0.7}).addTo(map).bindPopup(`<strong>${p}</strong><br/>Patients: ${count}`);
+      });
+    })();
+
+    // Insights
+    (function renderInsights(){
+      const total = sample.length;
+      const operated = sample.filter(r=>r.travel<6).length; // same heuristic as R sample
+      const operatedPct = Math.round(operated/total*1000)/10;
+      const condCounts = sample.reduce((a,r)=>{a[r.condition]=(a[r.condition]||0)+1;return a;},{});
+      const topCond = Object.entries(condCounts).sort((a,b)=>b[1]-a[1])[0];
+      const provinceCounts = sample.reduce((a,r)=>{a[r.province]=(a[r.province]||0)+1;return a;},{});
+      const topProv = Object.entries(provinceCounts).sort((a,b)=>b[1]-a[1])[0];
+
+      const lines = [];
+      lines.push(`Total records: ${total}`);
+      lines.push(`Operated (heuristic): ${operated} (${operatedPct}%)`);
+      lines.push(`Top condition: ${topCond[0]} (${topCond[1]} cases)`);
+      lines.push(`Top province: ${topProv[0]} (${topProv[1]} patients)`);
+      lines.push('Recommendation: Review travel barriers for patients with long travel times (>6 hours).');
+
+      document.getElementById('insightsText').textContent = lines.join('\n');
+    })();
+  </script>
+</body>
+</html>
