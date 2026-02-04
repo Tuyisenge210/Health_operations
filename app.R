@@ -15,6 +15,15 @@ library(lubridate)
 library(rsconnect)
 library(leaflet)
 library(raster)
+
+# Optional: set remote logo URL via environment variable `OPERATION_SMILE_LOGO_URL`
+# e.g. Sys.setenv(OPERATION_SMILE_LOGO_URL = 'https://example.org/logo.png')
+# If no env var is provided, default to the public Operation Smile logo URL
+logo_url <- Sys.getenv("OPERATION_SMILE_LOGO_URL", unset = "")
+if (!nzchar(logo_url)) {
+  # User-provided Google Drive file (shared view) converted to direct view URL
+  logo_url <- "https://drive.google.com/uc?export=view&id=1_xgNsUBwvk-S3ibef7yedpsC7s43SAzM"
+}
 #install.packages(c("raster","leaflet"))
 #install.packages('rsconnect')
 
@@ -140,7 +149,7 @@ ui <- dashboardPage(
   dashboardHeader(
     title = tags$a(href = '#',
       tags$div(style = "display:flex; align-items:center;",
-               tags$img(src = "logo.svg", height = "64", style = "margin-right:12px;"),
+               tags$img(src = ifelse(nzchar(logo_url), logo_url, "logo.svg"), height = "64", style = "margin-right:12px;"),
                tags$div(
                  tags$div("Operation Smile Rwanda", style = "font-size:20px; font-weight:700; color: #FFFFFF;"),
                  tags$div("Health operations metrics dashboard", style = "font-size:12px; color: #F5F5F5;")
