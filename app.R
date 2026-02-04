@@ -354,7 +354,7 @@ ui <- dashboardPage(
             title = "Patients by Gender",
             status = "primary",
             solidHeader = TRUE,
-            width = 3,
+            width = 6,
             plotlyOutput("dash_gender_pie", height = "350px")
           ),
 
@@ -362,16 +362,8 @@ ui <- dashboardPage(
             title = "Surgery Clearance by Gender",
             status = "primary",
             solidHeader = TRUE,
-            width = 3,
+            width = 6,
             plotlyOutput("dash_surgery_gender", height = "350px")
-          ),
-          ###This will show that adding Chat and other explanations will be easy.
-          box(
-            title = "Summary explanations",
-            status = "info",
-            solidHeader = TRUE,
-            width = 3,
-            plotlyOutput("dash_conditions_surgery", height = "350px")
           )
         ),
 
@@ -380,7 +372,7 @@ ui <- dashboardPage(
             title = "Conditions Distribution",
             status = "info",
             solidHeader = TRUE,
-            width = 3,
+            width = 6,
             plotlyOutput("dash_conditions_bar", height = "350px")
           ),
 
@@ -388,15 +380,7 @@ ui <- dashboardPage(
             title = "Conditions by Surgery Clearance",
             status = "info",
             solidHeader = TRUE,
-            width = 3,
-            plotlyOutput("dash_conditions_surgery", height = "350px")
-          ),
-          ###This will show that adding Chat and other explanations will be easy.
-          box(
-            title = "Summary explanations",
-            status = "info",
-            solidHeader = TRUE,
-            width = 3,
+            width = 6,
             plotlyOutput("dash_conditions_surgery", height = "350px")
           )
         ),
@@ -416,7 +400,7 @@ ui <- dashboardPage(
             title = "Patients by Hospital Program",
             status = "warning",
             solidHeader = TRUE,
-            width = 5,
+            width = 6,
             plotlyOutput("dash_hospital_bar", height = "350px")
           ),
 
@@ -424,7 +408,7 @@ ui <- dashboardPage(
             title = "Patients by Province",
             status = "success",
             solidHeader = TRUE,
-            width = 5,
+            width = 6,
             plotlyOutput("dash_province_bar", height = "350px")
           )
         )
@@ -438,49 +422,44 @@ ui <- dashboardPage(
 
         h3("Age Group Analysis", style = "margin: 0 0 20px 15px; font-weight: 600;"),
 
-        # Age Distribution: All Screened Patients
+        # Age Distribution: balanced two-column layout for quick comparison
         fluidRow(
           box(
-            title = "Age Distribution - All Screened Patients (Detailed Groups)",
+            title = "Age Distribution - All Screened (Detailed)",
             status = "primary",
             solidHeader = TRUE,
-            width = 12,
+            width = 6,
             plotlyOutput("age_screened_detailed", height = "350px")
-          )
-        ),
+          ),
 
-        fluidRow(
           box(
-            title = "Age Distribution - All Screened Patients (5-Year Intervals)",
+            title = "Age Distribution - All Screened (5-Year)",
             status = "info",
             solidHeader = TRUE,
-            width = 12,
+            width = 6,
             plotlyOutput("age_screened_5year", height = "350px")
           )
         ),
 
-        # Age Distribution: Operated Patients Only
         fluidRow(
           box(
-            title = "Age Distribution - Operated Patients (Detailed Groups)",
+            title = "Age Distribution - Operated (Detailed)",
             status = "success",
             solidHeader = TRUE,
-            width = 12,
+            width = 6,
             plotlyOutput("age_operated_detailed", height = "350px")
-          )
-        ),
+          ),
 
-        fluidRow(
           box(
-            title = "Age Distribution - Operated Patients (5-Year Intervals)",
+            title = "Age Distribution - Operated (5-Year)",
             status = "warning",
             solidHeader = TRUE,
-            width = 12,
+            width = 6,
             plotlyOutput("age_operated_5year", height = "350px")
           )
         ),
 
-        # Comparison Chart
+        # Comparison Chart (full width)
         fluidRow(
           box(
             title = "Age Distribution Comparison: Screened vs Operated",
