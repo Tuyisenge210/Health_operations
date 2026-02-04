@@ -266,11 +266,11 @@ ui <- dashboardPage(
             verbatimTextOutput("data_status")
           ),
          box(
-        title = "Basic notes(SUMMARY or anything accordinly",
+        title = "Basic notes (Upload Help)",
         status = "info",
         solidHeader = TRUE,
         width = 6,
-        verbatimTextOutput("you may see them here.")
+        verbatimTextOutput("upload_notes")
       )
         )
       ),
@@ -292,13 +292,13 @@ ui <- dashboardPage(
 
         br(),
 
-        # Charts
+        # Charts (balanced layout: three equal columns)
         fluidRow(
           box(
             title = "Gender Distribution",
             status = "primary",
             solidHeader = TRUE,
-            width = 6,
+            width = 4,
             plotlyOutput("summary_gender_chart", height = "300px")
           ),
 
@@ -306,26 +306,26 @@ ui <- dashboardPage(
             title = "Surgery Clearance Status",
             status = "primary",
             solidHeader = TRUE,
-            width = 6,
+            width = 4,
             plotlyOutput("summary_surgery_chart", height = "300px")
           ),
-          ###This will show that adding Chat and other explanations will be easy.
-          box(
-            title = "Summary explanations",
-            status = "info",
-            solidHeader = TRUE,
-            width = 3,
-            plotlyOutput("dash_conditions_surgery", height = "350px")
-          )
-        ),
 
-        fluidRow(
           box(
             title = "Top Conditions Treated",
             status = "info",
             solidHeader = TRUE,
-            width = 12,
+            width = 4,
             plotlyOutput("summary_conditions_chart", height = "300px")
+          )
+        )
+        ,
+        fluidRow(
+          box(
+            title = "Insights (AI-driven)",
+            status = "warning",
+            solidHeader = TRUE,
+            width = 12,
+            verbatimTextOutput("insights_summary")
           )
         )
       ),
@@ -398,6 +398,16 @@ ui <- dashboardPage(
             solidHeader = TRUE,
             width = 3,
             plotlyOutput("dash_conditions_surgery", height = "350px")
+          )
+        ),
+
+        fluidRow(
+          box(
+            title = "Insights (AI-driven)",
+            status = "warning",
+            solidHeader = TRUE,
+            width = 12,
+            verbatimTextOutput("insights_dashboard")
           )
         ),
 
@@ -480,6 +490,16 @@ ui <- dashboardPage(
             plotlyOutput("age_comparison_chart", height = "400px")
           )
         )
+        ,
+        fluidRow(
+          box(
+            title = "Insights (AI-driven)",
+            status = "warning",
+            solidHeader = TRUE,
+            width = 12,
+            verbatimTextOutput("insights_age")
+          )
+        )
       ),
 
       # ==========================================
@@ -549,6 +569,9 @@ ui <- dashboardPage(
 
             h4("Distribution Summary"),
             verbatimTextOutput("map_summary")
+            ,
+            hr(),
+            verbatimTextOutput("insights_map")
           )
         ),
 
@@ -587,6 +610,14 @@ ui <- dashboardPage(
             solidHeader = TRUE,
             width = 12,
 
+            box(
+              title = "Insights (AI-driven)",
+              status = "warning",
+              solidHeader = TRUE,
+              width = 12,
+              verbatimTextOutput("insights_data")
+            ),
+
             downloadButton("download_data", "Download Filtered Data",
                            style = "margin-bottom: 15px;"),
 
@@ -605,6 +636,53 @@ ui <- dashboardPage(
 server <- function(input, output, session) {
 
   patient_data <- reactiveVal(NULL)
+
+  # Helper: generate simple AI-style insights based on filtered data
+  generate_insights <- function(data, context = "general") {
+    if (is.null(data) || nrow(data) == 0) {
+      return("No data available. Load sample data or upload an Excel file to see insights.")
+    }
+
+    total <- nrow(data)
+    operated <- sum(data$OPERATED == "Yes", na.rm = TRUE)
+    operated_pct <- round(operated / total * 100, 1)
+    top_condition <- tryCatch({
+      tbl <- data %>% group_by(`CONDITIONS(MEDICAL)`) %>% summarise(n = n()) %>% arrange(desc(n))
+      paste0(tbl$`CONDITIONS(MEDICAL)`[1], " (", tbl$n[1], " cases)")
+    }, error = function(e) NA)
+    top_hospital <- tryCatch({
+      tbl <- data %>% group_by(`Program Hospital`) %>% summarise(n = n()) %>% arrange(desc(n))
+      paste0(tbl$`Program Hospital`[1], " (", tbl$n[1], " records)")
+    }, error = function(e) NA)
+    median_travel <- if ("TRAVEL DURATION HOURS" %in% colnames(data)) round(median(data$`TRAVEL DURATION HOURS`, na.rm = TRUE),1) else NA
+
+    insights <- c()
+    insights <- c(insights, paste0("Total records: ", total))
+    insights <- c(insights, paste0("Operated: ", operated, " (", operated_pct, "% )"))
+    if (!is.na(top_condition)) insights <- c(insights, paste0("Top condition: ", top_condition))
+    if (!is.na(top_hospital)) insights <- c(insights, paste0("Top hospital: ", top_hospital))
+    if (!is.na(median_travel)) insights <- c(insights, paste0("Median travel time: ", median_travel, " hours"))
+
+    # Context-specific add-ons
+    if (context == "summary") {
+      # quick recommendation
+      if (operated_pct < 50) {
+        insights <- c(insights, "Recommendation: Consider reviewing barriers to surgery clearance and patient follow-up.")
+      } else {
+        insights <- c(insights, "Recommendation: Operative throughput looks healthy; monitor waiting list trends.")
+      }
+    } else if (context == "age") {
+      # age-specific suggestion
+      avg_age <- tryCatch({ round(mean(data$AGE_YEARS, na.rm = TRUE),1) }, error = function(e) NA)
+      if (!is.na(avg_age)) insights <- c(insights, paste0("Average age: ", avg_age, " years"))
+    } else if (context == "map") {
+      # geographic suggestion
+      most <- tryCatch({ data %>% group_by(PROVINCE) %>% summarise(n = n()) %>% arrange(desc(n)) %>% slice(1) }, error = function(e) NULL)
+      if (!is.null(most)) insights <- c(insights, paste0("Highest patient concentration: ", most$PROVINCE[1], " (", most$n[1], ")"))
+    }
+
+    return(paste(insights, collapse = "\n"))
+  }
 
   # ==========================================
   # FILTERED DATA
@@ -1125,6 +1203,46 @@ server <- function(input, output, session) {
     )
   })
 
+  # Make data table rendering more robust and ensure it's a plain data.frame for DT
+  output$data_table <- DT::renderDT({
+    data <- filtered_data()
+    req(data)
+
+    display_data <- data %>%
+      dplyr::select(
+        `REDCAP NUMBER`,
+        `Program Hospital`,
+        GENDER,
+        `AGE (Years)` = AGE_YEARS,
+        `Age Group` = AGE_GROUP_DETAILED,
+        `CONDITIONS(MEDICAL)`,
+        PROCEDURE,
+        `CLEARED FOR SURGERY`,
+        OPERATED,
+        PROVINCE,
+        DISTRICT,
+        `Travel Hours` = `TRAVEL DURATION HOURS`
+      ) %>%
+      dplyr::mutate(`AGE (Years)` = round(`AGE (Years)`, 1)) %>%
+      as.data.frame()
+
+    DT::datatable(
+      display_data,
+      options = list(
+        pageLength = 25,
+        scrollX = TRUE,
+        dom = 'Bfrtip',
+        buttons = c('copy', 'csv', 'excel'),
+        searchHighlight = TRUE
+      ),
+      filter = 'top',
+      rownames = FALSE,
+      class = 'cell-border stripe hover',
+      extensions = 'Buttons',
+      escape = TRUE
+    )
+  }, server = TRUE)
+
   # Download Handler
   output$download_data <- downloadHandler(
     filename = function() {
@@ -1134,6 +1252,36 @@ server <- function(input, output, session) {
       write.csv(filtered_data(), file, row.names = FALSE)
     }
   )
+
+  # Simple upload notes for help box
+  output$upload_notes <- renderText({
+    paste0("Instructions:\n", 
+           "- Click 'Load Sample Data' to populate demo records.\n",
+           "- Or upload an Excel file in the 'Data Source' tab.\n",
+           "- Use filters in the sidebar to narrow data.\n",
+           "- If DT doesn't show data, ensure the file has columns: Program Hospital, DATE OF BIRTH, CLEARED FOR SURGERY, etc.")
+  })
+
+  # AI-style insights for each tab
+  output$insights_summary <- renderText({
+    generate_insights(filtered_data(), "summary")
+  })
+
+  output$insights_dashboard <- renderText({
+    generate_insights(filtered_data(), "general")
+  })
+
+  output$insights_age <- renderText({
+    generate_insights(filtered_data(), "age")
+  })
+
+  output$insights_map <- renderText({
+    generate_insights(filtered_data(), "map")
+  })
+
+  output$insights_data <- renderText({
+    generate_insights(filtered_data(), "general")
+  })
 
   # ==========================================
   # RESET FILTERS
