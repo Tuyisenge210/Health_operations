@@ -138,8 +138,16 @@ ui <- dashboardPage(
   skin = "purple",
 
   dashboardHeader(
-    title = "Operation smile Rwanda Dashboard",
-    titleWidth = 300
+    title = tags$a(href = '#',
+      tags$div(style = "display:flex; align-items:center;",
+               tags$img(src = "logo.svg", height = "64", style = "margin-right:12px;"),
+               tags$div(
+                 tags$div("Operation Smile Rwanda", style = "font-size:20px; font-weight:700; color: #FFFFFF;"),
+                 tags$div("Health operations metrics dashboard", style = "font-size:12px; color: #F5F5F5;")
+               )
+      )
+    ),
+    titleWidth = 420
   ),
 
   dashboardSidebar(
