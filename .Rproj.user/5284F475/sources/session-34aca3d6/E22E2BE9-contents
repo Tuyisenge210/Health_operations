@@ -21,7 +21,8 @@ library(raster)
 # If no env var is provided, default to the public Operation Smile logo URL
 logo_url <- Sys.getenv("OPERATION_SMILE_LOGO_URL", unset = "")
 if (!nzchar(logo_url)) {
-  logo_url <- "https://www.operationsmile.org/sites/default/files/operationsmile-logo.png"
+  # User-provided Google Drive file (shared view) converted to direct view URL
+  logo_url <- "https://drive.google.com/uc?export=view&id=1_xgNsUBwvk-S3ibef7yedpsC7s43SAzM"
 }
 #install.packages(c("raster","leaflet"))
 #install.packages('rsconnect')

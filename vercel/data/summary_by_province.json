@@ -1,1 +1,27 @@
-[{"province":"Kigali","patients":33,"operated":20},{"province":"Southern","patients":30,"operated":18}]
+[
+  {
+    "province": "Kigali",
+    "patients": 33,
+    "operated": 21
+  },
+  {
+    "province": "Southern",
+    "patients": 32,
+    "operated": 20
+  },
+  {
+    "province": "Eastern",
+    "patients": 29,
+    "operated": 19
+  },
+  {
+    "province": "Northern",
+    "patients": 29,
+    "operated": 19
+  },
+  {
+    "province": "Western",
+    "patients": 27,
+    "operated": 15
+  }
+]
