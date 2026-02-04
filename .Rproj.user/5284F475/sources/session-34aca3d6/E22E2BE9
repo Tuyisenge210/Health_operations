@@ -3,7 +3,7 @@
     "path": "D:/USER/Programming projects/Visibles/Rwanda health operation metrics dashboard/Health_operations/app.R",
     "project_path": "app.R",
     "type": "r_source",
-    "hash": "4060290817",
+    "hash": "0",
     "contents": "",
     "dirty": false,
     "created": 1770197658865.0,
@@ -16,11 +16,11 @@
         "scrollLine": "1513"
     },
     "folds": "",
-    "lastKnownWriteTime": 1770197755,
+    "lastKnownWriteTime": 1770199667,
     "encoding": "UTF-8",
     "collab_server": "",
     "source_window": "",
-    "last_content_update": 1770197755337,
+    "last_content_update": 1770199667,
     "read_only": false,
     "read_only_alternatives": []
 }
