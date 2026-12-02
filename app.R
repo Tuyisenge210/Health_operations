@@ -563,7 +563,7 @@ ui <- dashboardPage(
     sidebarMenu(
       id = "sidebar_menu",
       menuItem("Data Source", tabName = "upload", icon = icon("database")),
-      menuItem("Summary Overview", tabName = "Summary", icon = icon("gauge-high")),
+      menuItem("Summary Overview", tabName = "Summary", icon = icon("gauge-high"), selected = TRUE),
       menuItem("Detailed Analytics", tabName = "dashboard", icon = icon("chart-column")),
       menuItem("Age Analysis", tabName = "age_analysis", icon = icon("child-reaching")),
       menuItem("Geographic & Geopoints", tabName = "map", icon = icon("location-dot")),
@@ -1296,8 +1296,9 @@ ui <- dashboardPage(
 
 server <- function(input, output, session) {
 
-  patient_data <- reactiveVal(NULL)
-  active_source_label <- reactiveVal("No dataset loaded")
+  initial_data <- generate_sample_data(200)
+  patient_data <- reactiveVal(initial_data)
+  active_source_label <- reactiveVal("Sample Geopoint Data")
 
   # Populate sidebar selectize filters from dataset
   sync_filter_choices <- function(data) {
@@ -1317,6 +1318,9 @@ server <- function(input, output, session) {
                          choices = sort(unique(na.omit(data$`CLEARED FOR SURGERY`))),
                          selected = character(0), server = FALSE)
   }
+
+  # Initialize sidebar filter choices for preloaded sample data
+  sync_filter_choices(initial_data)
 
   # Filtered reactive dataset
   filtered_data <- reactive({
